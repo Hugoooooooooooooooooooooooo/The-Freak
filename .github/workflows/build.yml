@@ -1,0 +1,66 @@
+name: Build The Freak VST3
+
+on:
+  workflow_dispatch:
+  push:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Baixar codigo do plugin
+        uses: actions/checkout@v4
+
+      - name: Baixar framework JUCE
+        uses: actions/checkout@v4
+        with:
+          repository: juce-framework/JUCE
+          ref: 7.0.12
+          path: JUCE
+
+      - name: Criar CMakeLists.txt
+        shell: pwsh
+        run: |
+          @"
+          cmake_minimum_required(VERSION 3.15)
+          project(TheFreak VERSION 1.0.0)
+          add_subdirectory(JUCE)
+
+          juce_add_plugin(TheFreak
+              COMPANY_NAME "d-ord"
+              IS_SYNTH FALSE
+              NEEDS_MIDI_INPUT FALSE
+              NEEDS_MIDI_OUTPUT FALSE
+              PLUGIN_MANUFACTURER_CODE Dord
+              PLUGIN_CODE Frk1
+              FORMATS VST3
+              PRODUCT_NAME "The Freak")
+
+          file(GLOB_RECURSE SOURCE_FILES CONFIGURE_DEPENDS "*.cpp" "*.h")
+          list(FILTER SOURCE_FILES EXCLUDE REGEX "JUCE/.*")
+          target_sources(TheFreak PRIVATE `${SOURCE_FILES})
+
+          target_compile_definitions(TheFreak PUBLIC
+              JUCE_WEB_BROWSER=0
+              JUCE_USE_CURL=0
+              JUCE_VST3_CAN_REPLACE_VST2=0)
+
+          target_link_libraries(TheFreak PRIVATE
+              juce::juce_audio_utils
+              juce::juce_dsp
+              PUBLIC
+              juce::juce_recommended_config_flags
+              juce::juce_recommended_lto_flags
+              juce::juce_recommended_warning_flags)
+          "@ | Out-File -FilePath CMakeLists.txt -Encoding utf8
+
+      - name: Configurar e Compilar
+        run: |
+          cmake -B build -G "Visual Studio 17 2022" -A x64
+          cmake --build build --config Release
+
+      - name: Disponibilizar VST3 para Download
+        uses: actions/upload-artifact@v4
+        with:
+          name: The-Freak-VST3-Windows
+          path: build/TheFreak_artefacts/Release/VST3/The Freak.vst3
