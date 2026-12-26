@@ -36,6 +36,8 @@ jobs:
               FORMATS VST3
               PRODUCT_NAME "The Freak")
 
+          juce_generate_juce_header(TheFreak)
+
           file(GLOB_RECURSE SOURCE_FILES CONFIGURE_DEPENDS "*.cpp" "*.h")
           list(FILTER SOURCE_FILES EXCLUDE REGEX "JUCE/.*")
           target_sources(TheFreak PRIVATE `${SOURCE_FILES})
